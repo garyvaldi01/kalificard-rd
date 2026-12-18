@@ -4,7 +4,7 @@ Formato: cada entrada deja el handoff para la siguiente IA (qué se hizo, qué f
 
 ## 2026-12-18 (4) — Fase 7b completa: MFA, revocación, rate-limit, hash-chain, PostgreSQL verificado, PDF binario
 
-- **Agentes:** seguridad y QA entregaron `SEGURIDAD_REVIEW_FASE7B.md` y `QA_CHECKLIST_FASE7B.md` (P0/P1); el agente de bancos alcanzó el límite de uso de la plataforma sin entregar confirmaciones APAP/Banesco (pendiente, sin inventar: la matriz conserva [P]/[ND]).
+- **Agentes:** seguridad y QA entregaron `SEGURIDAD_REVIEW_FASE7B.md` y `QA_CHECKLIST_FASE7B.md` (P0/P1); el agente de bancos alcanzó el límite de uso de la plataforma, así que el integrador re-verificó APAP/Banesco/BHD directamente (`BANCA_CONFIRMACIONES_2026-12-18.md`): APAP sigue enlazando el mismo tarifario (vigencia PENDIENTE), el tarifario de Banesco redirige a un PDF que devuelve 404 (tasa post-promo = NO DISPONIBLE). Sin cambios en el registro: ya figuraban [P]/[ND].
 - **MFA TOTP propio** (`src/lib/server/totp.ts`, RFC 4226/6238, vectores oficiales en tests): secreto guardado **cifrado AES-256-GCM** con clave dedicada y AAD=userId (`secretbox.ts`), enrolamiento en 2 pasos, token MFA separado de 5 min, **anti-replay persistido** (`mfaLastStep`), destrucción del desafío a los 5 fallos, rate-limit propio.
 - **Revocación:** `sessionVersion` en DB contrastada en cada request (rol/org frescos de DB); logout revoca todas las sesiones (decidido y rotulado en UI).
 - **Rate-limit** deslizante en login/MFA/creación/subidas (429 + Retry-After); `X-Forwarded-For` ignorado salvo `TRUST_PROXY=1` (fail-closed).
