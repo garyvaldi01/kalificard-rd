@@ -16,6 +16,12 @@ function loadMfaKey(): Buffer {
     if (!buf) throw new Error('MFA_ENCRYPTION_KEY debe ser 32 bytes (base64 o hex)');
     return buf;
   }
+  // Igual que SESSION_SECRET: sin clave efímera en producción (los secretos TOTP
+  // quedarían indescifrables tras un deploy). Falla al primer uso, con mensaje claro.
+  if (process.env.NODE_ENV === 'production' && process.env.NEXT_PHASE !== 'phase-production-build') {
+    throw new Error('MFA_ENCRYPTION_KEY es obligatoria en producción (32 bytes en base64 o hex). Genera una con `npm run gen-secrets`.');
+  }
+  if (process.env.NEXT_PHASE === 'phase-production-build') return crypto.randomBytes(32);
   const file = path.join(process.cwd(), 'private-data', '.mfa-key');
   try {
     if (fs.existsSync(file)) {

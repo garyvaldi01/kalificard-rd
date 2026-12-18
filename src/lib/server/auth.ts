@@ -14,7 +14,19 @@ import type { SessionUser } from '../types';
  * NUNCA un fallback conocido: un secreto público invalida todas las sesiones.
  */
 function loadSecret(): string {
-  if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
+  if (process.env.SESSION_SECRET) {
+    if (process.env.SESSION_SECRET.length < 32) {
+      console.warn('[KalificaRD] SESSION_SECRET corto (<32 caracteres): usa al menos 32 bytes aleatorios.');
+    }
+    return process.env.SESSION_SECRET;
+  }
+  // En producción NO hay fallback a archivo: un secreto efímero invalidaría sesiones
+  // en cada deploy y sería distinto por instancia. Falla al arrancar, no en silencio.
+  if (process.env.NODE_ENV === 'production' && process.env.NEXT_PHASE !== 'phase-production-build') {
+    throw new Error('SESSION_SECRET es obligatorio en producción (32+ bytes aleatorios). Genera uno con `npm run gen-secrets`.');
+  }
+  // Durante `next build` no se emiten tokens: secreto efímero, sin escribir archivos.
+  if (process.env.NEXT_PHASE === 'phase-production-build') return crypto.randomBytes(48).toString('hex');
   try {
     const fs = require('node:fs') as typeof import('node:fs');
     const path = require('node:path') as typeof import('node:path');

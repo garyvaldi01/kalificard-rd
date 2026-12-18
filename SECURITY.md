@@ -31,12 +31,17 @@
 | Auditoría hash-chain por expediente (crear, cambio de estado, descarga PDF) + registro de consentimiento (versión/fecha/canal) | ✅ |
 | PostgreSQL como backend (schema + seed, misma interfaz que archivo) | ✅ verificado con PG 19 embebido (`tests/pg-smoke.mjs`) |
 | PDF binario desde snapshot del servidor con descarga auditada y `no-store` | ✅ `/api/informe-pdf` |
+| **Producción fail-closed:** sin `SESSION_SECRET`/`MFA_ENCRYPTION_KEY` el proceso **aborta al arrancar** (Next, por sí solo, solo loguea el error del hook y sigue: por eso `instrumentation.ts` hace `process.exit(1)`) | ✅ verificado: sin secretos → exit 1 y puerto cerrado |
+| **Cero cuentas demo en producción:** la siembra con contraseñas conocidas solo ocurre en dev/test o con `KALIFICARD_SEED_DEMO=1`; el admin inicial es opt-in por variables o `npm run create-admin` | ✅ verificado: login demo → 401 en build de producción |
+| **Artefacto sin secretos:** el build standalone se limpia de `private-data/`, `private-documents/`, `tests/` y `.env*` (`scripts/clean-standalone.mjs`); `.dockerignore` los excluye del contexto | ✅ |
+| **Healthcheck real** `GET /api/health` (200/503 según PostgreSQL; sin datos sensibles) + `HEALTHCHECK` en Docker | ✅ |
+| **Despliegue reproducible:** `Dockerfile` (Node 22, no root, volumen), `docker-compose.yml` (app+PG loopback), `render.yaml` (web+PG+disco), `DEPLOYMENT.md` | ✅ build standalone ejecutado; Docker no verificable en esta máquina (sin runtime de contenedores) |
 
 ## Pendiente antes de producción (no lanzar sin esto)
 1. **MFA obligatorio para SUPERADMIN/ADMINISTRADOR** + códigos de recuperación hasheados + procedimiento break-glass (hoy MFA es opt-in por usuario; el enrolamiento no exige contraseña reciente).
 2. **CSP sin `unsafe-inline` en scripts** (nonce de Next) — excepción documentada en `next.config.mjs`; ancla externa del hash de auditoría (hoy la cadena vive en la misma DB).
-3. PostgreSQL con **contador de rate-limit compartido** (hoy en memoria = por instancia, se reinicia) y secretos vía gestor (SESSION_SECRET/MFA_ENCRYPTION_KEY por entorno, nunca archivos en prod).
-4. Bucket privado cifrado (S3/MinIO) con URLs firmadas; hoy documentos en filesystem privado local. Backups probados y restauración ensayada.
+3. **Contador de rate-limit compartido** (hoy en memoria = por instancia): no escalar a más de 1 réplica hasta moverlo a PostgreSQL/Redis. Los secretos ya se exigen por entorno (fail-closed) y nunca se leen de archivo en producción.
+4. Bucket privado cifrado (S3/MinIO) con URLs firmadas; hoy documentos en volumen privado. Respaldo lógico disponible (`npm run backup`) y `pg_dump` documentado: falta **ensayar la restauración** en un entorno real.
 5. Sesiones por dispositivo con revocación individual (hoy logout = revocación global, decidido y documentado en UI), idle timeout, rotación de secretos.
 6. Retención/eliminación automática según Ley 172-13 + revisión jurídica dominicana completada (LEGAL_COMPLIANCE.md) y cierre de `QA_CHECKLIST_FASE7B.md` / `SEGURIDAD_REVIEW_FASE7B.md` (P0 residuales listados allí).
 

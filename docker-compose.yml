@@ -1,0 +1,47 @@
+# KalificaRD — stack completo para VPS (app + PostgreSQL + volumen de documentos).
+# 1) npm run gen-secrets  → pega los valores en un .env junto a este archivo
+# 2) docker compose up -d --build
+# 3) Primer admin: docker compose exec app node scripts/create-admin.mjs --email tu@correo.do --name "Tu Nombre"
+# El puerto se publica SOLO en loopback: pon Caddy/Nginx con TLS delante (ver DEPLOYMENT.md).
+
+name: kalificard
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-kalificard}
+      POSTGRES_USER: ${POSTGRES_USER:-kalificard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kalificard} -d ${POSTGRES_DB:-kalificard}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-kalificard}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-kalificard}
+      SESSION_SECRET: ${SESSION_SECRET:?Genera con npm run gen-secrets}
+      MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:?Genera con npm run gen-secrets}
+      TRUST_PROXY: "1"
+      DOCUMENTS_DIR: /data/documents
+      # Opt-in: solo para el primer arranque de una base vacía. Bórralas después.
+      KALIFICARD_BOOTSTRAP_ADMIN_EMAIL: ${KALIFICARD_BOOTSTRAP_ADMIN_EMAIL:-}
+      KALIFICARD_BOOTSTRAP_ADMIN_PASSWORD: ${KALIFICARD_BOOTSTRAP_ADMIN_PASSWORD:-}
+    volumes:
+      - documents:/data
+    ports:
+      - "127.0.0.1:3000:3000"
+
+volumes:
+  pgdata:
+  documents:

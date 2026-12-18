@@ -40,9 +40,18 @@ try {
     ...process.env,
     DATABASE_URL: 'postgresql://postgres:krdtest@127.0.0.1:55433/kalificard_test',
     KALIFICARD_ALLOW_HTTP_COOKIES: '1',
+    // El servidor corre en NODE_ENV=production: sin estos secretos falla a propósito.
+    SESSION_SECRET: 'solo-humo-local-'.padEnd(48, 'x'),
+    MFA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+    // Cuentas demo SOLO para esta base de prueba efímera.
+    KALIFICARD_SEED_DEMO: '1',
   };
   delete env.KALIFICARD_DB_PATH;
-  server = spawn('npm.cmd run start -- -p 3100', { env, stdio: 'ignore', shell: true });
+  // Se prueba el MISMO artefacto que se despliega (standalone), no `next start`.
+  server = spawn(process.execPath, ['.next/standalone/server.js'], {
+    env: { ...env, PORT: '3100' },
+    stdio: 'ignore',
+  });
   let up = false;
   for (let i = 0; i < 40 && !up; i++) {
     await new Promise(r => setTimeout(r, 1000));

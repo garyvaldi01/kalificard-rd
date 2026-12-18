@@ -8,6 +8,15 @@ npm run build      # build de producción Next.js
 ```
 No se declara una fase terminada sin tests verdes + build verde.
 
+### Despliegue (F8) — verificado localmente el 2026-12-18
+- **Build standalone** (`output: 'standalone'`) y arranque con `node .next/standalone/server.js`.
+- **Fail-closed sin secretos:** sin `SESSION_SECRET`/`MFA_ENCRYPTION_KEY` el proceso aborta (`exit 1`) y el puerto queda cerrado. (Comprobado que Next, por sí solo, solo loguea el error del hook y sigue vivo; de ahí el `process.exit` explícito.)
+- **Cero cuentas demo en producción:** login `superadmin@kalificard.com/super123` → **401** en build de producción; `npm run create-admin` crea el usuario y el login devuelve 200 con cookie `Secure; HttpOnly; SameSite=Lax`.
+- **Artefacto limpio:** `.next/standalone` no contiene `private-data/`, `private-documents/`, `tests/` ni `.env*`; sí incluye `static` y `public`.
+- **Healthcheck:** `GET /api/health` → 200 con `backend` correcto (archivo/PG).
+- **PostgreSQL real:** `node tests/pg-smoke.mjs` usa el **standalone** (el mismo artefacto que se despliega) con `DATABASE_URL` y ejecuta las dos baterías de humo.
+- **No verificado aquí:** construcción de la imagen Docker (esta máquina no tiene runtime de contenedores). El `Dockerfile` replica el standalone ya probado; verifícalo con `docker build` en el host.
+
 ### Fase 7b (`tests/fase7b.test.ts`, 9 tests) + humo Node (`tests/smoke-fase7b.mjs`)
 - TOTP: vectores RFC 6238 (SHA-1 `94287082` a 8 dígitos), ventana ±1, basura rechazada, formato con guiones.
 - Secreto TOTP AEAD: round-trip, el blob no contiene el claro, AAD de otro usuario y manipulación se detectan (null).

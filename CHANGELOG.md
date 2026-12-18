@@ -2,6 +2,17 @@
 
 Formato: cada entrada deja el handoff para la siguiente IA (qué se hizo, qué falta, qué riesgos).
 
+## 2026-12-18 (5) — Preparación de despliegue a producción (fail-closed)
+
+- **Hallazgo crítico corregido:** `db.ts` sembraba las cuentas demo (`superadmin@kalificard.com/super123`) en cualquier base vacía, incluida producción. Ahora la siembra demo exige `NODE_ENV != production` o `KALIFICARD_SEED_DEMO=1`; en producción el primer admin es opt-in (`KALIFICARD_BOOTSTRAP_ADMIN_*` o `npm run create-admin`).
+- **Hallazgo crítico corregido:** `SESSION_SECRET` y `MFA_ENCRYPTION_KEY` caían a archivos locales (secretos efímeros por deploy/instancia). Ahora son **obligatorios en producción**; `src/instrumentation.ts` aborta el proceso si faltan. Verificado: Next solo loguea el error del hook y sigue sirviendo, así que el guard hace `process.exit(1)` explícito → exit code 1, puerto cerrado.
+- **Healthcheck** `GET /api/health` (200/503, backend postgres/file, `no-store`) + `HEALTHCHECK` en Docker.
+- **Artefacto limpio:** `output: 'standalone'` con `outputFileTracingExcludes` y limpieza post-build (`scripts/clean-standalone.mjs`) que elimina `private-data/`, `private-documents/`, `tests/`, `db/`, `.env*` del standalone y copia `static`/`public`. Verificado: sin `private-data` en `.next/standalone`.
+- **Despliegue reproducible:** `Dockerfile` (multi-stage, Node 22 alpine, usuario no root, volumen `/data`, healthcheck), `docker-compose.yml` (app + PostgreSQL 18, puerto solo en loopback), `render.yaml` (web Node + PostgreSQL + disco 1 GB + secretos generados), `DEPLOYMENT.md` (Render/VPS, variables, verificación, backups, rollback, troubleshooting, checklist legal).
+- **Operación:** `npm run gen-secrets`, `npm run create-admin`, `npm run backup`; `npm run start:standalone`. `.env.example` reescrito para producción.
+- **Verificación ejecutada:** typecheck ✅ · 33 tests ✅ · build ✅ · sin secretos → arranque abortado (exit 1) ✅ · con secretos + archivo: health 200, **demo seed ausente (401)**, admin creado por script y login 200 con cookie `Secure; HttpOnly` ✅ · PostgreSQL real + ambas baterías de humo (ver entrada de verificación en TESTING.md).
+- **Residual honesto:** no hay runtime de contenedores en esta máquina, así que el `Dockerfile` se validó por su artefacto (standalone) pero **no se construyó la imagen**; el despliegue real requiere cuenta de host (Render/VPS) y dominio. Vercel sigue no soportado sin backend S3.
+
 ## 2026-12-18 (4) — Fase 7b completa: MFA, revocación, rate-limit, hash-chain, PostgreSQL verificado, PDF binario
 
 - **Agentes:** seguridad y QA entregaron `SEGURIDAD_REVIEW_FASE7B.md` y `QA_CHECKLIST_FASE7B.md` (P0/P1); el agente de bancos alcanzó el límite de uso de la plataforma, así que el integrador re-verificó APAP/Banesco/BHD directamente (`BANCA_CONFIRMACIONES_2026-12-18.md`): APAP sigue enlazando el mismo tarifario (vigencia PENDIENTE), el tarifario de Banesco redirige a un PDF que devuelve 404 (tasa post-promo = NO DISPONIBLE). Sin cambios en el registro: ya figuraban [P]/[ND].

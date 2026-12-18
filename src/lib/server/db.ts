@@ -33,7 +33,13 @@ interface DbShape {
 const DATABASE_URL = process.env.DATABASE_URL;
 const DB_PATH = process.env.KALIFICARD_DB_PATH ?? path.join(process.cwd(), 'private-data', 'db.json');
 
-/** Cuentas semilla SOLO desarrollo (siembra solo si la tabla/colección está vacía). */
+const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+/**
+ * Cuentas DEMO: solo en desarrollo/test, o con KALIFICARD_SEED_DEMO=1 explícito.
+ * En producción NUNCA se siembran contraseñas conocidas por defecto.
+ */
+const DEMO_SEED_ENABLED = process.env.KALIFICARD_SEED_DEMO === '1' || !IS_PRODUCTION;
+
 const SEED: (SessionUser & { password: string })[] = [
   { id: 'u-super', name: 'Super Admin KalificaRD', email: 'superadmin@kalificard.com', password: 'super123', role: 'SUPERADMIN', orgId: 'kalificard', orgName: 'KalificaRD (plataforma)' },
   { id: 'u-admin', name: 'María Inmobiliaria (Admin)', email: 'admin@inmobiliaria.demo', password: 'admin123', role: 'ADMINISTRADOR', orgId: 'org-demo-1', orgName: 'Inmobiliaria Demo RD' },
@@ -46,6 +52,39 @@ function seedUsers(): StoredUser[] {
   return SEED.map(({ password, ...u }) => ({ ...u, passwordHash: hashPassword(password), sessionVersion: 0, mfaEnabled: false }));
 }
 
+/**
+ * Primer usuario de una base vacía.
+ * - Dev/test o KALIFICARD_SEED_DEMO=1 → cuentas demo.
+ * - Producción → SOLO el admin definido por KALIFICARD_BOOTSTRAP_ADMIN_EMAIL/PASSWORD
+ *   (opt-in explícito). Sin esas variables no se crea nadie y se avisa en el log:
+ *   el operador usa `npm run create-admin`.
+ */
+function bootstrapUsers(): StoredUser[] {
+  if (DEMO_SEED_ENABLED) {
+    if (IS_PRODUCTION) console.warn('[KalificaRD] KALIFICARD_SEED_DEMO=1: sembrando cuentas DEMO con contraseñas conocidas. No usar en un entorno real.');
+    return seedUsers();
+  }
+  const email = process.env.KALIFICARD_BOOTSTRAP_ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.KALIFICARD_BOOTSTRAP_ADMIN_PASSWORD ?? '';
+  if (!email || !password) {
+    console.warn('[KalificaRD] Base de datos sin usuarios y sin KALIFICARD_BOOTSTRAP_ADMIN_*: ejecuta `npm run create-admin` para crear el primer administrador.');
+    return [];
+  }
+  if (password.length < 12) throw new Error('KALIFICARD_BOOTSTRAP_ADMIN_PASSWORD debe tener al menos 12 caracteres.');
+  console.info(`[KalificaRD] Creando administrador inicial (${email}).`);
+  return [{
+    id: `u-${crypto.randomBytes(8).toString('hex')}`,
+    name: process.env.KALIFICARD_BOOTSTRAP_ADMIN_NAME?.trim() || 'Administrador KalificaRD',
+    email,
+    passwordHash: hashPassword(password),
+    role: 'SUPERADMIN',
+    orgId: process.env.KALIFICARD_BOOTSTRAP_ADMIN_ORG_ID?.trim() || 'kalificard',
+    orgName: process.env.KALIFICARD_BOOTSTRAP_ADMIN_ORG_NAME?.trim() || 'KalificaRD (plataforma)',
+    sessionVersion: 0,
+    mfaEnabled: false,
+  }];
+}
+
 /* ---------------- Backend archivo (dev) ---------------- */
 function loadFileDb(): DbShape {
   try {
@@ -53,7 +92,7 @@ function loadFileDb(): DbShape {
     if (!Array.isArray(parsed.users) || !Array.isArray(parsed.expedientes)) throw new Error('formato');
     return parsed;
   } catch {
-    const fresh: DbShape = { users: seedUsers(), expedientes: [] };
+    const fresh: DbShape = { users: bootstrapUsers(), expedientes: [] };
     saveFileDb(fresh);
     return fresh;
   }
@@ -114,7 +153,7 @@ async function ensureSchema(): Promise<void> {
     `);
     const count = await p.query<{ n: string }>('SELECT COUNT(*) AS n FROM kalificard_users');
     if (Number(count.rows[0]?.n ?? 0) === 0) {
-      for (const u of seedUsers()) {
+      for (const u of bootstrapUsers()) {
         await p.query(
           'INSERT INTO kalificard_users (id,name,email,role,org_id,org_name,password_hash,mfa_secret,mfa_enabled,session_version) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
           [u.id, u.name, u.email, u.role, u.orgId, u.orgName, u.passwordHash, u.mfaSecretBase32 ?? null, Boolean(u.mfaEnabled), u.sessionVersion ?? 0],
@@ -249,4 +288,28 @@ export function newExpedienteCode(): string {
 export function publicUser(u: StoredUser): SessionUser {
   const { passwordHash: _omit1, mfaSecretBase32: _omit2, ...safe } = u;
   return safe;
+}
+
+/**
+ * Sonda de salud para /api/health (sin datos sensibles: solo backend y ok).
+ * En PostgreSQL comprueba conexión real; en archivo, que el directorio sea escribible.
+ */
+export async function pingDatabase(): Promise<{ ok: boolean; backend: 'postgres' | 'file' }> {
+  if (DATABASE_URL) {
+    try {
+      await ensureSchema();
+      const p = await getPool();
+      await p.query('SELECT 1');
+      return { ok: true, backend: 'postgres' };
+    } catch (err) {
+      console.error('[KalificaRD] health: PostgreSQL no responde:', err instanceof Error ? err.message : err);
+      return { ok: false, backend: 'postgres' };
+    }
+  }
+  try {
+    fs.accessSync(path.dirname(DB_PATH), fs.constants.W_OK);
+    return { ok: true, backend: 'file' };
+  } catch {
+    return { ok: false, backend: 'file' };
+  }
 }

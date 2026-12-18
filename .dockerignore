@@ -1,0 +1,17 @@
+node_modules
+.next
+out
+coverage
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+private-data
+private-documents
+*.log
+*.tsbuildinfo
+tests
+docs
+*.md
+!README.md

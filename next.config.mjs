@@ -1,6 +1,13 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Imagen mínima para Docker/VPS: .next/standalone con solo lo necesario.
+  output: 'standalone',
+  poweredByHeader: false,
+  // Nunca empaquetar datos privados ni secretos de desarrollo en el artefacto.
+  outputFileTracingExcludes: {
+    '*': ['**/private-data/**', '**/private-documents/**', '**/tests/**', '**/db/**'],
+  },
   images: { remotePatterns: [] },
   async headers() {
     return [
