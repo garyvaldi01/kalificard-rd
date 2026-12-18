@@ -26,7 +26,7 @@
 |---|---|
 | MFA TOTP RFC 6238 (puro, vectores oficiales en tests) con secreto **cifrado AEAD** (clave dedicada, AAD=userId), anti-replay persistido (`mfaLastStep`), destrucción del desafío tras 5 fallos, token MFA separado de 5 min | ✅ `/api/auth/mfa/*` |
 | Revocación de sesiones por versión en DB (logout invalida todas; rol/org se leen frescos de DB) | ✅ |
-| Rate-limiting deslizante (login 10/10min por IP+correo, MFA, creación y subidas) con `Retry-After`; XFF solo con `TRUST_PROXY=1` | ✅ (en memoria por proceso) |
+| Rate-limiting deslizante (login 10/10min por IP+correo, MFA, creación y subidas) con `Retry-After`; XFF solo con `TRUST_PROXY=1` y la IP real se toma de `CF-Connecting-IP` (Cloudflare/Render) o del 3.er salto XFF, nunca del salto interno variable | ✅ (en memoria por proceso; 429 verificado en Render) |
 | Cabeceras: CSP (object-src none, fonts por link), nosniff, DENY frame, Referrer/Permissions, HSTS | ✅ `next.config.mjs` |
 | Auditoría hash-chain por expediente (crear, cambio de estado, descarga PDF) + registro de consentimiento (versión/fecha/canal) | ✅ |
 | PostgreSQL como backend (schema + seed, misma interfaz que archivo) | ✅ verificado con PG 19 embebido (`tests/pg-smoke.mjs`) |

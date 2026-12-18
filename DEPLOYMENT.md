@@ -9,6 +9,36 @@
 
 ---
 
+## Estado actual del despliegue (2026-12-18)
+
+- **Demo pública (efímera):** https://kalificard-demo.onrender.com — Render plan
+  **free**, sin PostgreSQL ni disco; usa archivo local y `KALIFICARD_SEED_DEMO=1`
+  (las cuentas demo funcionan y se pierden en cada redeploy). Sirve para mostrar
+  la app; **no cargar datos reales**.
+- **Despliegue automatizado por API:** `scripts/render-deploy.mjs`.
+  ```bash
+  RENDER_API_KEY=rnd_... RENDER_OWNER_ID=tea-... node scripts/render-deploy.mjs            # producción (PG + disco, requiere pago)
+  RENDER_API_KEY=rnd_... RENDER_OWNER_ID=tea-... DEMO=1 node scripts/render-deploy.mjs     # demo free efímera
+  ```
+  Es idempotente: reutiliza el servicio por nombre, actualiza env y build,
+  dispara el deploy y espera `live`. Imprime URL, admin y contraseña inicial.
+- **Notas del mundo real aprendidas desplegando:**
+  - El repo debe ser accesible para Render: público, o privado con la **GitHub
+    App de Render** instalada sobre el repo (el API devuelve `400 repository URL
+    is invalid or unfetchable` si no).
+  - Build: `npm ci --include=dev && npm run build` (con `NODE_ENV=production`,
+    `npm ci` omite Tailwind/PostCSS y el build falla).
+  - `HOSTNAME=0.0.0.0` obligatorio en Render (Render define `HOSTNAME` con el
+    hostname del contenedor y el standalone escucharía solo ahí).
+  - `TRUST_PROXY=1`: el `X-Forwarded-For` de Render es
+    `[cliente], Cloudflare, 10.x interno`; `clientIp()` usa `CF-Connecting-IP` o
+    el 3.er salto desde la derecha (el último cambia por conexión).
+  - La cuenta de Render usada no tiene método de pago: el plan con PostgreSQL +
+    disco devuelve **402**. Para producción real: agregar tarjeta en
+    *Billing* y ejecutar el script sin `DEMO=1`.
+
+---
+
 ## 0. Qué necesitas
 
 | Requisito | Detalle |

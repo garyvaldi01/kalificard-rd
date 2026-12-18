@@ -17,6 +17,17 @@ No se declara una fase terminada sin tests verdes + build verde.
 - **PostgreSQL real:** `node tests/pg-smoke.mjs` usa el **standalone** (el mismo artefacto que se despliega) con `DATABASE_URL` y ejecuta las dos baterías de humo.
 - **No verificado aquí:** construcción de la imagen Docker (esta máquina no tiene runtime de contenedores). El `Dockerfile` replica el standalone ya probado; verifícalo con `docker build` en el host.
 
+### Producción real en Render — verificado el 2026-12-18
+URL: `https://kalificard-demo.onrender.com` (plan free, sin PG ni disco: demo efímera con `KALIFICARD_SEED_DEMO=1`).
+- Health público `200 {"ok":true,"backend":"file"}`; landing 200 (56 KB); CSP/nosniff/X-Frame-Options DENY/HSTS presentes; sin `X-Powered-By`.
+- Login demo 200 con cookie `Secure; HttpOnly; SameSite=Lax`; `/api/auth/me` 200.
+- Crear expediente 201: snapshot recalculado por servidor (DTI 12.5 vs 999 enviado), consentimiento `privacidad-v1-2026-12-18`, hash-chain `GENESIS`.
+- PDF binario `%PDF` (4 KB) autenticado; aislamiento org (compradora no ve expediente ajeno); logout revoca sesión (401).
+- Rate-limit: intento 11 → **429** (tras corregir IP real).
+- `/panel` sin sesión: 200 con formulario de login y **sin** credenciales demo en el HTML.
+- Fallos del host que esto destapó y quedaron corregidos: `npm ci --include=dev` (NODE_ENV=production omitía postcss), `HOSTNAME=0.0.0.0` (Render lo define con el hostname del contenedor), `pingDatabase()` crea `private-data/` en host nuevo (antes 503), `clientIp()` usa `CF-Connecting-IP`/3.er salto XFF (el último es una IP interna 10.x variable).
+- Script de verificación (temporal, no versionado): `verify-live.mjs` con 20 checks. Repetir tras cada deploy.
+
 ### Fase 7b (`tests/fase7b.test.ts`, 9 tests) + humo Node (`tests/smoke-fase7b.mjs`)
 - TOTP: vectores RFC 6238 (SHA-1 `94287082` a 8 dígitos), ventana ±1, basura rechazada, formato con guiones.
 - Secreto TOTP AEAD: round-trip, el blob no contiene el claro, AAD de otro usuario y manipulación se detectan (null).

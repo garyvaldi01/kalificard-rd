@@ -2,6 +2,19 @@
 
 Formato: cada entrada deja el handoff para la siguiente IA (qué se hizo, qué falta, qué riesgos).
 
+## 2026-12-18 (6) — Primer despliegue REAL en Render (demo efímera verificada)
+
+- **URL pública:** https://kalificard-demo.onrender.com (servicio `srv-dcirsgl6e07s73c4uo00`, web free en Virginia, sin PostgreSQL ni disco → modo demo efímero, `KALIFICARD_SEED_DEMO=1`; **no usar con datos reales**). Cuenta `drailin0102@gmail.com`, repo público `garyvaldi01/kalificard-rd`.
+- **`scripts/render-deploy.mjs`:** despliegue idempotente por API v1 (crea/reutiliza servicio, config env, dispara deploy y espera `live`). `DEMO=1` → plan free sin disco/PG; sin `DEMO` → PostgreSQL `basic_256mb` + disco 1 GB (requiere método de pago en Render; devolvió 402 en esta cuenta).
+- **Fallos reales destapados por el deploy y corregidos:**
+  1. `npm ci` con `NODE_ENV=production` omitía `postcss`/Tailwind/TypeScript → build fallaba (`Cannot find module 'postcss'`). Build ahora `npm ci --include=dev && npm run build` (script + `render.yaml`).
+  2. Render define `HOSTNAME` con el hostname del contenedor y el server standalone de Next escucha en `process.env.HOSTNAME` → no accesible para el proxy/healthcheck. Se fija `HOSTNAME=0.0.0.0` (script + `render.yaml` + `DEPLOYMENT.md`).
+  3. `pingDatabase()` (archivo) devolvía 503 si `private-data/` aún no existía en un host nuevo → healthcheck nunca pasaba (deploy colgado en `update_in_progress`). Ahora crea el directorio con `mkdirSync recursive`.
+  4. `clientIp()` tomaba el último salto de `X-Forwarded-For`, que en Render es una IP interna 10.x **variable por conexión** → el rate-limit no contaba (12 intentos sin 429). Ahora usa `CF-Connecting-IP` (lo fija Cloudflare; se verificó que no es spoofeable) y, si falta, el 3.er salto desde la derecha. Re-test: 429 al intento 11.
+  5. `/panel` mostraba las credenciales demo también en producción. El bloque queda gateado por `NODE_ENV !== 'production'`.
+- **Verificación contra la URL pública (script `verify-live.mjs`, 20 checks):** health 200 `backend=file`; landing + CSP/nosniff/DENY/HSTS sin `X-Powered-By`; login demo 200 con cookie `Secure; HttpOnly; SameSite=Lax`; expediente 201 con snapshot recalculado (DTI 12.5, no el 999 enviado), consentimiento y hash-chain; PDF `%PDF` 4 KB; aislamiento entre orgs; logout revoca (401); rate-limit 429; `/panel` sin credenciales demo.
+- **Pendiente para producción real:** agregar método de pago en Render y re-desplegar sin `DEMO` (PostgreSQL + disco), o VPS/Docker; conectar GitHub App de Render si el repo vuelve a privado; reactivar secretos de bootstrap tras primer login; revisión jurídica.
+
 ## 2026-12-18 (5) — Preparación de despliegue a producción (fail-closed)
 
 - **Hallazgo crítico corregido:** `db.ts` sembraba las cuentas demo (`superadmin@kalificard.com/super123`) en cualquier base vacía, incluida producción. Ahora la siembra demo exige `NODE_ENV != production` o `KALIFICARD_SEED_DEMO=1`; en producción el primer admin es opt-in (`KALIFICARD_BOOTSTRAP_ADMIN_*` o `npm run create-admin`).
