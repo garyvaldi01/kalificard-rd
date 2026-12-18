@@ -2,6 +2,19 @@
 
 Formato: cada entrada deja el handoff para la siguiente IA (qué se hizo, qué falta, qué riesgos).
 
+## 2026-12-18 (4) — Fase 7b completa: MFA, revocación, rate-limit, hash-chain, PostgreSQL verificado, PDF binario
+
+- **Agentes:** seguridad y QA entregaron `SEGURIDAD_REVIEW_FASE7B.md` y `QA_CHECKLIST_FASE7B.md` (P0/P1); el agente de bancos alcanzó el límite de uso de la plataforma sin entregar confirmaciones APAP/Banesco (pendiente, sin inventar: la matriz conserva [P]/[ND]).
+- **MFA TOTP propio** (`src/lib/server/totp.ts`, RFC 4226/6238, vectores oficiales en tests): secreto guardado **cifrado AES-256-GCM** con clave dedicada y AAD=userId (`secretbox.ts`), enrolamiento en 2 pasos, token MFA separado de 5 min, **anti-replay persistido** (`mfaLastStep`), destrucción del desafío a los 5 fallos, rate-limit propio.
+- **Revocación:** `sessionVersion` en DB contrastada en cada request (rol/org frescos de DB); logout revoca todas las sesiones (decidido y rotulado en UI).
+- **Rate-limit** deslizante en login/MFA/creación/subidas (429 + Retry-After); `X-Forwarded-For` ignorado salvo `TRUST_PROXY=1` (fail-closed).
+- **Cabeceras:** CSP endurecida (`object-src 'none'`, fuentes por `<link>`, sin `@import`), nosniff, frame DENY, Referrer/Permissions, HSTS. Residual documentado: `script-src 'unsafe-inline'` (nonce de Next pendiente).
+- **Auditoría hash-chain** (crear/cambiar estado/descargar PDF) + **registro de consentimiento** por expediente (versión `privacidad-v1-2026-12-18`, fecha, canal, compartir sí/no).
+- **PostgreSQL real:** backend dual tras la misma interfaz async (`DATABASE_URL` → PG 18/19; sin ella → archivo 0600). La instalación local de PG estaba incompleta (sin `postgres.bki`), así que verifiqué con **embedded-postgres**: `node tests/pg-smoke.mjs` levanta PG, corre ambas baterías de humo contra el servidor con `DATABASE_URL` — **TODO OK en PG y en archivo**.
+- **PDF binario** con pdf-lib desde el snapshot del servidor (`/api/informe-pdf`), descarga auditada, `no-store`.
+- **Verificación:** 33 tests (16 motor + 8 auth + 9 fase7b) · typecheck · build · smoke 7b 19/19 en archivo y PG. Hallazgo útil: el humo destapó que el código TOTP del alta quedaba consumido por anti-replay (correcto) — el humo ahora usa el paso siguiente.
+- **Residual (producción):** MFA obligatorio para admins + códigos de recuperación, nonce CSP, rate-limit compartido, bucket S3, ancla externa de auditoría, backups, revisión jurídica. Detalle en SECURITY.md.
+
 ## 2026-12-18 (3) — Fase 7 núcleo: persistencia + auth en servidor (multiagente)
 
 - **Agentes en paralelo:** seguridad (`SEGURIDAD_REVIEW_FASE7.md`, hallazgos V-01…/R-01…R-08), banca (`BANCA_REINTENTO_2026-12-18.md`: **Cibao desbloqueado** — 90% tasación/40 años VERIFICADOS, registrado en `src/lib/banks.ts` + addendum en la matriz; Popular/Banreservas/Caribe siguen ND con evidencia de bloqueo), QA/legal (`QA_CHECKLIST_FASE7.md`, checklist ejecutable AUTH/SES/ISO/RBAC/CRUD/INF + Ley 172-13).

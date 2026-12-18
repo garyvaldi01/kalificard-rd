@@ -13,6 +13,8 @@ export interface SessionUser {
   role: Role;
   orgId: string;
   orgName: string;
+  /** Solo lo expone el servidor (publicUser); nunca el secreto. */
+  mfaEnabled?: boolean;
 }
 
 export interface WizardData {
@@ -51,6 +53,20 @@ export interface AuditEntry {
   at: string;
   actor: string;
   action: string;
+  /** Cadena hash: ver src/lib/server/audit.ts */
+  prevHash?: string;
+  hash?: string;
+}
+
+/**
+ * Registro de consentimiento en el momento de creación (Ley 172-13):
+ * cuándo, con qué versión del texto, por qué canal y si autorizó compartir.
+ */
+export interface ConsentRecord {
+  at: string;
+  textVersion: string;
+  channel: 'web-wizard' | 'panel';
+  shareConsent: boolean;
 }
 
 export interface Expediente {
@@ -63,4 +79,5 @@ export interface Expediente {
   data: WizardData;
   resultSnapshot: unknown;
   audit: AuditEntry[];
+  consentRecord?: ConsentRecord;
 }

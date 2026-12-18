@@ -54,6 +54,9 @@ export function verifyPassword(password: string, stored: string): boolean {
 interface SessionPayload {
   user: SessionUser;
   exp: number;
+  /** Versión de autorización del usuario en DB: al incrementarla se revocan todas las sesiones. */
+  v: number;
+  purpose: 'session' | 'mfa';
 }
 
 function b64url(buf: Buffer | string): string {
@@ -64,13 +67,25 @@ function sign(data: string): string {
   return crypto.createHmac('sha256', SECRET).update(data).digest('base64url');
 }
 
-export function createSessionToken(user: SessionUser): string {
-  const payload: SessionPayload = { user, exp: Date.now() + SESSION_MAX_AGE_SEC * 1000 };
+export const MFA_COOKIE = 'kc_mfa';
+export const MFA_MAX_AGE_SEC = 5 * 60;
+
+function createToken(user: SessionUser, version: number, purpose: SessionPayload['purpose'], ttlSec: number): string {
+  const payload: SessionPayload = { user, v: version, purpose, exp: Date.now() + ttlSec * 1000 };
   const body = b64url(JSON.stringify(payload));
   return `${body}.${sign(body)}`;
 }
 
-export function verifySessionToken(token: string | undefined | null): SessionUser | null {
+export function createSessionToken(user: SessionUser, version = 0): string {
+  return createToken(user, version, 'session', SESSION_MAX_AGE_SEC);
+}
+
+/** Token corto (5 min) solo para completar el segundo factor tras la contraseña. */
+export function createMfaToken(user: SessionUser, version = 0): string {
+  return createToken(user, version, 'mfa', MFA_MAX_AGE_SEC);
+}
+
+export function verifyTokenPayload(token: string | undefined | null, purpose: SessionPayload['purpose']): SessionPayload | null {
   if (!token) return null;
   const [body, sig] = token.split('.');
   if (!body || !sig) return null;
@@ -81,8 +96,17 @@ export function verifySessionToken(token: string | undefined | null): SessionUse
   try {
     const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as SessionPayload;
     if (!payload.exp || payload.exp < Date.now() || !payload.user?.id) return null;
-    return payload.user;
+    if ((payload.purpose ?? 'session') !== purpose) return null;
+    return payload;
   } catch {
     return null;
   }
+}
+
+export function verifySessionToken(token: string | undefined | null): SessionUser | null {
+  return verifyTokenPayload(token, 'session')?.user ?? null;
+}
+
+export function verifyMfaToken(token: string | undefined | null): SessionPayload | null {
+  return verifyTokenPayload(token, 'mfa');
 }

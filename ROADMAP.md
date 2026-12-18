@@ -9,7 +9,7 @@
 | **F4 Documentación** | Checklist por perfil, subida privada validada, estados recepción/revisión | ✅ MVP (revisión humana = estado manual) |
 | **F5 Panel empresarial** | Multiempresa, roles, expedientes, seguimiento, auditoría | ✅ MVP local (persistencia navegador) |
 | **F6 Informes** | Informe desde snapshot con próximos pasos y disclaimer | ✅ Hoja imprimible a PDF (PDF binario con hash: perfil standard) |
-| **F7 Seguridad** | Auth servidor (scrypt + sesión firmada) ✅, aislamiento server-side ✅, persistencia servidor privada ✅ · MFA, PostgreSQL, bucket privado, hash-chain, rate-limit ⏳ | 🔶 Parcial — núcleo hecho y verificado; el resto es obligatorio antes de producción (ver SECURITY.md / SEGURIDAD_REVIEW_FASE7.md) |
+| **F7 Seguridad** | Auth servidor ✅, aislamiento ✅, persistencia ✅, **MFA TOTP cifrado+anti-replay ✅, revocación ✅, rate-limit ✅, cabeceras ✅, hash-chain ✅, PostgreSQL verificado ✅** · bucket S3, MFA obligatorio (admins), CSP nonce, backups ⏳ | 🔶 Avanzada — controles implementados y verificados en archivo+PG; residuales pre-producción en SECURITY.md |
 | **F8 Integraciones** | CRM/inmobiliarias y alianzas bancarias **solo autorizadas**; verificación manual de Popular/Banreservas/Caribe/Cibao | ⏳ Pendiente (sin APIs inventadas) |
 | **F9 Lanzamiento** | Piloto con inmobiliarias, capacitación, despliegue seguro, revisión jurídica cerrada | ⏳ Pendiente |
 

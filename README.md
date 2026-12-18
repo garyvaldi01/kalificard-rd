@@ -23,7 +23,8 @@ Requisitos: Node ≥ 20. Sin servicios pagos. Los documentos subidos van a `./pr
 - **Matriz multibanco honesta**: solo % publicados en fuente oficial (APAP 90%, BHD 80% por tramos, Banesco 90%/65% extranjero, Scotiabank 90% — verifica-dos 2026-12-18). Popular, Banreservas, Caribe y Cibao figuran **NO DISPONIBLE** (403/Incapsula en la verificación): jamás se inventa un dato bancario ni una “probabilidad de aprobación”.
 - **Documentación**: subida validada (PDF/JPG/PNG, ≤10 MB) a almacenamiento privado; estado “recibido ≠ revisión”.
 - **Informe** imprimible a PDF desde snapshot, con el disclaimer obligatorio, documentos recibidos/pendientes y próximos pasos.
-- **Panel multiempresa** (roles SUPERADMIN/ADMINISTRADOR/AGENTE/ANALISTA/COMPRADOR) con aislamiento por organización y registro de auditoría. Cuentas de desarrollo en `/panel` (MVP local; producción = auth real + MFA, ver SECURITY.md).
+- **Panel multiempresa** (roles SUPERADMIN/ADMINISTRADOR/AGENTE/ANALISTA/COMPRADOR) con aislamiento por organización aplicado en servidor, auditoría con hash-chain y registro de consentimiento por expediente. Cuentas semilla de desarrollo en `/panel` (hash scrypt en servidor).
+- **Seguridad Fase 7/7b:** autenticación scrypt + sesión firmada con revocación, **MFA TOTP** (secreto cifrado AEAD, anti-replay), rate-limiting, cabeceras CSP/HSTS, PDF binario auditado. Persistencia dual verificada: archivo privado (dev) o **PostgreSQL** (`DATABASE_URL`). Pendientes pre-producción en SECURITY.md.
 
 ## Documentación del proyecto (leer en este orden)
 

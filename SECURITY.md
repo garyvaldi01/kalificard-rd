@@ -21,13 +21,24 @@
 
 **Decisión registrada (resuelve ISO-09 de QA):** SUPERADMIN de plataforma ve todo — es el diseño del prompt maestro («SUPERADMIN: control total del sistema»). El aislamiento aplica entre organizaciones cliente.
 
-## Pendiente antes de producción (Fase 7 — no lanzar sin esto)
-1. Autenticación real con MFA (sustituir cuentas de desarrollo `/panel`), sesiones opacas httpOnly, rotación de secretos.
-2. PostgreSQL con aislamiento por `org_id` a nivel de consulta + tests de separación entre organizaciones.
-3. Bucket privado cifrado (S3/MinIO) con URLs firmadas cortas; cifrado en tránsito TLS y en reposo; backups probados.
-4. Rate-limiting, headers de seguridad (CSP/HSTS), protección CSRF en endpoints con sesión, escaneo de dependencias.
-5. Auditoría con hash-chain (ADR-003/006 en ARCHITECTURE.md), retención/eliminación automática según Ley 172-13.
-6. Revisión jurídica dominicana completada (LEGAL_COMPLIANCE.md) y política de retención aprobada.
+## Implementado Fase 7b (verificado 2026-12-18: 33 tests + humos en archivo y PostgreSQL real)
+| Control | Estado |
+|---|---|
+| MFA TOTP RFC 6238 (puro, vectores oficiales en tests) con secreto **cifrado AEAD** (clave dedicada, AAD=userId), anti-replay persistido (`mfaLastStep`), destrucción del desafío tras 5 fallos, token MFA separado de 5 min | ✅ `/api/auth/mfa/*` |
+| Revocación de sesiones por versión en DB (logout invalida todas; rol/org se leen frescos de DB) | ✅ |
+| Rate-limiting deslizante (login 10/10min por IP+correo, MFA, creación y subidas) con `Retry-After`; XFF solo con `TRUST_PROXY=1` | ✅ (en memoria por proceso) |
+| Cabeceras: CSP (object-src none, fonts por link), nosniff, DENY frame, Referrer/Permissions, HSTS | ✅ `next.config.mjs` |
+| Auditoría hash-chain por expediente (crear, cambio de estado, descarga PDF) + registro de consentimiento (versión/fecha/canal) | ✅ |
+| PostgreSQL como backend (schema + seed, misma interfaz que archivo) | ✅ verificado con PG 19 embebido (`tests/pg-smoke.mjs`) |
+| PDF binario desde snapshot del servidor con descarga auditada y `no-store` | ✅ `/api/informe-pdf` |
+
+## Pendiente antes de producción (no lanzar sin esto)
+1. **MFA obligatorio para SUPERADMIN/ADMINISTRADOR** + códigos de recuperación hasheados + procedimiento break-glass (hoy MFA es opt-in por usuario; el enrolamiento no exige contraseña reciente).
+2. **CSP sin `unsafe-inline` en scripts** (nonce de Next) — excepción documentada en `next.config.mjs`; ancla externa del hash de auditoría (hoy la cadena vive en la misma DB).
+3. PostgreSQL con **contador de rate-limit compartido** (hoy en memoria = por instancia, se reinicia) y secretos vía gestor (SESSION_SECRET/MFA_ENCRYPTION_KEY por entorno, nunca archivos en prod).
+4. Bucket privado cifrado (S3/MinIO) con URLs firmadas; hoy documentos en filesystem privado local. Backups probados y restauración ensayada.
+5. Sesiones por dispositivo con revocación individual (hoy logout = revocación global, decidido y documentado en UI), idle timeout, rotación de secretos.
+6. Retención/eliminación automática según Ley 172-13 + revisión jurídica dominicana completada (LEGAL_COMPLIANCE.md) y cierre de `QA_CHECKLIST_FASE7B.md` / `SEGURIDAD_REVIEW_FASE7B.md` (P0 residuales listados allí).
 
 ## Clasificación de datos
 Datos financieros y documentos = sensibles: acceso solo por rol autorizado + consentimiento del titular; toda descarga queda auditada. KPIs y estadísticas, solo agregados sin identidad.

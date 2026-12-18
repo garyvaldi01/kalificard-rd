@@ -16,6 +16,11 @@ export default function Panel() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [mfaRequired, setMfaRequired] = useState(false);
+  const [mfaCode, setMfaCode] = useState('');
+  const [mfaSecret, setMfaSecret] = useState<{ secretBase32: string; otpauthUrl: string } | null>(null);
+  const [mfaEnableCode, setMfaEnableCode] = useState('');
+  const [mfaMsg, setMfaMsg] = useState('');
   const [serverExps, setServerExps] = useState<Expediente[] | null>(null);
   const [tick, setTick] = useState(0);
 
@@ -66,12 +71,52 @@ export default function Panel() {
       });
       const json = await res.json();
       if (!res.ok) { setError(json.error ?? 'Credenciales no válidas'); return; }
+      if (json.mfaRequired) { setMfaRequired(true); setError(''); return; }
       setUser(json.user as SessionUser);
       setError('');
       await refresh();
     } catch {
       setError('No se pudo contactar el servidor de autenticación.');
     }
+  }
+
+  async function verifyMfa(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      const res = await fetch('/api/auth/mfa/verify', {
+        method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: mfaCode }),
+      });
+      const json = await res.json();
+      if (!res.ok) { setError(json.error ?? 'Código no válido'); return; }
+      setUser(json.user as SessionUser);
+      setMfaRequired(false);
+      setError('');
+      await refresh();
+    } catch { setError('No se pudo verificar el código.'); }
+  }
+
+  async function mfaSetup() {
+    const res = await fetch('/api/auth/mfa/setup', { method: 'POST', credentials: 'include' });
+    const json = await res.json();
+    if (res.ok) { setMfaSecret({ secretBase32: json.secretBase32, otpauthUrl: json.otpauthUrl }); setMfaMsg('Agrega el secreto a tu app autenticadora y confirma con un código.'); }
+    else setMfaMsg(json.error ?? 'Error al iniciar el alta MFA.');
+  }
+
+  async function mfaEnable(e: React.FormEvent) {
+    e.preventDefault();
+    const res = await fetch('/api/auth/mfa/enable', {
+      method: 'POST', credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: mfaEnableCode }),
+    });
+    const json = await res.json();
+    if (res.ok) {
+      setMfaMsg('✓ MFA activado. La próxima vez te pediremos un código tras tu contraseña.');
+      setMfaSecret(null);
+      setUser(u => (u ? { ...u, mfaEnabled: true } : u));
+    } else setMfaMsg(json.error ?? 'Código no válido.');
   }
 
   async function logout() {
@@ -104,6 +149,15 @@ export default function Panel() {
       <main className="mx-auto max-w-md px-4 py-14">
         <h1 className="font-display text-3xl font-bold">Panel empresarial</h1>
         <p className="mt-2 text-slate-600">Acceso por organización y rol, autenticado en el servidor. Cada inmobiliaria ve únicamente sus expedientes autorizados.</p>
+        {mfaRequired ? (
+          <form onSubmit={verifyMfa} className="mt-6 space-y-4 rounded-3xl border border-mist bg-white p-6 shadow-card">
+            <p className="font-bold">Verificación en dos pasos</p>
+            <p className="text-sm text-slate-600">Tu contraseña fue aceptada. Escribe el código de 6 dígitos de tu app autenticadora (vence en 5 minutos).</p>
+            <label className="block"><span className="label">Código</span><input className="field" inputMode="numeric" autoComplete="one-time-code" required value={mfaCode} onChange={e => setMfaCode(e.target.value)} placeholder="000000" /></label>
+            {error && <p className="text-sm font-bold text-red-700" role="alert">{error}</p>}
+            <button className="btn-primary w-full" type="submit">Verificar y entrar</button>
+          </form>
+        ) : (
         <form onSubmit={login} className="mt-6 space-y-4 rounded-3xl border border-mist bg-white p-6 shadow-card">
           <label className="block"><span className="label">Correo</span><input className="field" type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="username" /></label>
           <label className="block"><span className="label">Contraseña</span><input className="field" type="password" required value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" /></label>
@@ -114,6 +168,7 @@ export default function Panel() {
             {DEV_USERS.map(u => <span key={u.id} className="block">{u.role} · {u.email} · clave: {u.passwordHint}</span>)}
           </div>
         </form>
+        )}
       </main>
     );
   }
@@ -137,6 +192,26 @@ export default function Panel() {
       <div className="mt-6 flex flex-wrap gap-2" aria-label="Permisos de tu rol">
         {ROLE_PERMISSIONS[user.role].map(p => <span key={p} className="rounded-full border border-lagoon bg-white px-3 py-1 text-xs font-bold text-lagoondeep">{p}</span>)}
       </div>
+
+      <section className="mt-6 rounded-2xl border border-mist bg-white p-5 shadow-card" aria-label="Verificación en dos pasos">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="font-bold">Verificación en dos pasos (MFA) {user.mfaEnabled ? <span className="text-lagoon">· activa ✓</span> : <span className="text-slate-400">· inactiva</span>}</p>
+          {!user.mfaEnabled && !mfaSecret && <button className="btn-ghost !py-2 text-sm" onClick={() => void mfaSetup()}>Activar MFA</button>}
+        </div>
+        {mfaSecret && (
+          <div className="mt-3 space-y-3 text-sm">
+            <p>1) Agrega este secreto en tu app autenticadora (Google/Microsoft Authenticator o similar):</p>
+            <p className="break-all rounded-lg bg-paper p-3 font-mono text-xs">{mfaSecret.secretBase32}</p>
+            <p className="break-all text-xs text-slate-500">{mfaSecret.otpauthUrl}</p>
+            <form onSubmit={mfaEnable} className="flex flex-wrap items-end gap-2">
+              <label className="block"><span className="label">2) Código de 6 dígitos</span><input className="field !w-40" inputMode="numeric" required value={mfaEnableCode} onChange={e => setMfaEnableCode(e.target.value)} /></label>
+              <button className="btn-primary !py-2.5 text-sm" type="submit">Confirmar y activar</button>
+            </form>
+          </div>
+        )}
+        {mfaMsg && <p className="mt-3 text-sm font-bold text-lagoondeep" aria-live="polite">{mfaMsg}</p>}
+        <p className="mt-2 text-xs text-slate-400">Al cerrar sesión se revocan todas tus sesiones (seguridad MVP). Guarda el secreto MFA como una contraseña: sin él no podrás entrar.</p>
+      </section>
 
       <dl className="mt-6 grid gap-4 sm:grid-cols-3">
         {[

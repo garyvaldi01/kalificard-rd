@@ -2,11 +2,21 @@
 
 ## Comando
 ```bash
-npm test           # Vitest — motor financiero y reglas (actual: 24 tests en 2 suites)
+npm test           # Vitest — motor, auth y Fase 7b (actual: 33 tests en 3 suites)
 npm run typecheck  # tsc --noEmit
 npm run build      # build de producción Next.js
 ```
 No se declara una fase terminada sin tests verdes + build verde.
+
+### Fase 7b (`tests/fase7b.test.ts`, 9 tests) + humo Node (`tests/smoke-fase7b.mjs`)
+- TOTP: vectores RFC 6238 (SHA-1 `94287082` a 8 dígitos), ventana ±1, basura rechazada, formato con guiones.
+- Secreto TOTP AEAD: round-trip, el blob no contiene el claro, AAD de otro usuario y manipulación se detectan (null).
+- Anti-replay: el paso aceptado no se acepta de nuevo (`step <= lastStep` rechazado en rutas).
+- Rate-limit: permite N, bloquea con retry-after, libera tras ventana; claves independientes.
+- Hash-chain: cadena válida, `prevHash`/hash encadenados, manipulación detectada.
+- Tokens por propósito: el token MFA no sirve como sesión ni viceversa.
+- Humo E2E (19 checks, archivo y PG): login, MFA setup/enable/verify (malo/bueno), **revocación tras logout**, consentimiento registrado, PDF `%PDF`, CSP/nosniff/DENY, rate-limit 429.
+- **PostgreSQL real:** `node tests/pg-smoke.mjs` levanta PG 19 embebido + servidor con `DATABASE_URL` y corre ambas baterías (PS + Node): TODO OK.
 
 ### Fase 7 — auth + autorización (`tests/auth.test.ts`, 8 tests) + humo E2E (`tests/smoke-fase7.ps1`)
 - scrypt: verifica correcta, rechaza incorrecta, hashes distintos por salt, hash no contiene la clave.

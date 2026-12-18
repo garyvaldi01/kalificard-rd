@@ -16,6 +16,9 @@ const ALLOWED = new Map([
 ]);
 
 export async function POST(req: NextRequest) {
+  const { checkLimit, clientIp } = await import('@/lib/server/ratelimit');
+  const limit = checkLimit(`doc-upload:${clientIp(req)}`, 30, 60 * 60 * 1000);
+  if (!limit.allowed) return NextResponse.json({ error: 'Demasiadas subidas. Intenta más tarde.' }, { status: 429, headers: { 'Retry-After': String(limit.retryAfterSec) } });
   const form = await req.formData().catch(() => null);
   const file = form?.get('file');
   const code = String(form?.get('code') ?? 'DOC');

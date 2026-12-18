@@ -52,8 +52,9 @@ function InformeInner() {
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
-      <div className="no-print mb-5 flex gap-3">
-        <button className="btn-primary" onClick={() => window.print()}>Descargar / imprimir PDF</button>
+      <div className="no-print mb-5 flex flex-wrap gap-3">
+        <a className="btn-primary" href={`/api/informe-pdf?code=${encodeURIComponent(exp.code)}`}>Descargar PDF (servidor)</a>
+        <button className="btn-ghost" onClick={() => window.print()}>Imprimir hoja</button>
         <Link href="/precalificar" className="btn-ghost">Volver</Link>
       </div>
       <article className="print-sheet rounded-2xl border border-mist bg-white p-7 shadow-card sm:p-10">
