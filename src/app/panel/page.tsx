@@ -163,10 +163,12 @@ export default function Panel() {
           <label className="block"><span className="label">Contraseña</span><input className="field" type="password" required value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" /></label>
           {error && <p className="text-sm font-bold text-red-700" role="alert">{error}</p>}
           <button className="btn-primary w-full" type="submit">Entrar al panel</button>
+          {process.env.NODE_ENV !== 'production' && (
           <div className="rounded-xl bg-paper p-4 text-xs leading-relaxed text-slate-600">
-            <strong>Cuentas semilla de desarrollo</strong> (contraseñas guardadas con hash scrypt en el servidor; MFA real pendiente en producción):<br />
+            <strong>Cuentas semilla de desarrollo</strong> (solo visibles en desarrollo; en producción se crean con <code>npm run create-admin</code>):<br />
             {DEV_USERS.map(u => <span key={u.id} className="block">{u.role} · {u.email} · clave: {u.passwordHint}</span>)}
           </div>
+          )}
         </form>
         )}
       </main>
