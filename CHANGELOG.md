@@ -2,6 +2,12 @@
 
 Formato: cada entrada deja el handoff para la siguiente IA (qué se hizo, qué falta, qué riesgos).
 
+## 2026-12-18 (2) — Concepto de referencia US adaptado a RD (Grove Home Lending)
+
+- Análisis en `CONCEPT_REFERENCE_ANALYSIS.md`: se adopta el **concepto** de embudo único (un CTA dominante, promesa cuantificada $0/~5 min, proceso en 4 pasos, resultados para el comprador, confianza humana, FAQ de objeciones, CTA final + disclosure) y se rechazan sus fallas (ambigüedad sobre consulta de crédito, secciones repetidas sin contenido, placeholders legales `[LENDER]`, modelo de originador de un solo lender).
+- Traducción única RD en la portada (`src/app/page.tsx`): promesa sin contradicción — **$0 · ≈5 min · sin buró en la calculadora · RD$/US$/EUR**; proceso 1) calcula en anónimo 2) perfil adaptativo 3) revisión humana 4) informe + comparativa multibanco con fuentes; sección "Guía que no te vende un préstamo" (independencia vs originador); FAQ ampliado con *precalificación vs aprobación bancaria* y *costo/tiempo* con respuestas reales; CTA final con divulgación completa sin placeholders.
+- Sin copiar marca, textos ni imágenes de Grove: redacción, identidad y datos son propios de KalificaRD (verificado contra BANK_REQUIREMENTS_MATRIX.md).
+
 ## 2026-12-18 — Fundación del producto + MVP F0–F6 (equipo multiagente)
 
 ### Investigación (F0) — 4 agentes en paralelo

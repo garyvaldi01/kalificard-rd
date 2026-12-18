@@ -28,7 +28,7 @@ Requisitos: Node ≥ 20. Sin servicios pagos. Los documentos subidos van a `./pr
 ## Documentación del proyecto (leer en este orden)
 
 1. `AI_WORKING_AGREEMENT.md` — **pacto de trabajo multiagente**: reglas duras, handoff entre IAs. Léelo primero.
-2. `PRODUCT_REQUIREMENTS.md` · `RESEARCH.md` · `BANK_REQUIREMENTS_MATRIX.md` · `LEGAL_COMPLIANCE.md`
+2. `PRODUCT_REQUIREMENTS.md` · `RESEARCH.md` · `CONCEPT_REFERENCE_ANALYSIS.md` (referencia US adaptada a RD) · `BANK_REQUIREMENTS_MATRIX.md` · `LEGAL_COMPLIANCE.md`
 3. `ARCHITECTURE.md` (ADR-001…008) · `DATABASE_SCHEMA.md` · `FINANCIAL_ENGINE.md`
 4. `SECURITY.md` · `TESTING.md` · `ROADMAP.md` · `CHANGELOG.md`
 
