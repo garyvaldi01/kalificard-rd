@@ -1,0 +1,25 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { scroll-behavior: smooth; }
+body { @apply bg-paper text-ink font-sans antialiased; }
+::selection { background: #0E7C7B; color: #fff; }
+:focus-visible { outline: 3px solid #E9A331; outline-offset: 2px; border-radius: 4px; }
+
+.field { @apply w-full rounded-xl border border-mist bg-white px-3.5 py-2.5 text-[15px] shadow-sm placeholder:text-slate-400; }
+.field:focus { @apply border-lagoon; outline: none; box-shadow: 0 0 0 3px rgba(14,124,123,.18); }
+.label { @apply block text-[13px] font-bold text-inksoft mb-1.5; }
+.btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-full bg-lagoon px-6 py-3 font-bold text-white shadow-card transition hover:bg-lagoondeep disabled:opacity-50; }
+.btn-ink { @apply inline-flex items-center justify-center gap-2 rounded-full bg-ink px-6 py-3 font-bold text-white transition hover:bg-inksoft disabled:opacity-50; }
+.btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-full border border-mist bg-white px-5 py-2.5 font-bold text-ink transition hover:border-lagoon; }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
+  .print-sheet { box-shadow: none !important; border: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
