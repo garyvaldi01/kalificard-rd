@@ -307,6 +307,8 @@ export async function pingDatabase(): Promise<{ ok: boolean; backend: 'postgres'
     }
   }
   try {
+    // En un host nuevo el directorio aún no existe: crearlo antes de comprobar escritura.
+    fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
     fs.accessSync(path.dirname(DB_PATH), fs.constants.W_OK);
     return { ok: true, backend: 'file' };
   } catch {

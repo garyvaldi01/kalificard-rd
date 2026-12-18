@@ -44,7 +44,7 @@ El repo incluye `render.yaml` (Blueprint): web Node + PostgreSQL + disco de 1 GB
    - `KALIFICARD_BOOTSTRAP_ADMIN_NAME`: tu nombre.
    - `KALIFICARD_BOOTSTRAP_ADMIN_PASSWORD`: Render la **genera**; cópiala desde
      *Environment* antes del primer login.
-4. **Create**. Render construye (`npm ci && npm run build`), arranca el standalone
+4. **Create**. Render construye (`npm ci --include=dev && npm run build`), arranca el standalone
    y espera `GET /api/health` = 200.
 5. Abre la URL `https://kalificard-xxxx.onrender.com/panel`, entra con el correo y
    la contraseña generada.
@@ -108,6 +108,7 @@ docker compose exec app node scripts/create-admin.mjs \
 | `SESSION_SECRET` | **Sí** | 32+ bytes aleatorios (`npm run gen-secrets`) |
 | `MFA_ENCRYPTION_KEY` | **Sí** | 32 bytes en base64 o hex (`npm run gen-secrets`) |
 | `NODE_ENV` | Sí | `production` |
+| `HOSTNAME` | Sí en Render | `0.0.0.0` — Render define `HOSTNAME` con el nombre del contenedor y el server standalone de Next escucha ahí si no se sobreescribe; el healthcheck/proxy queda inaccesible |
 | `TRUST_PROXY` | Sí tras proxy TLS | `1` (Render/Caddy). Sin esto se ignora `X-Forwarded-For` y el rate-limit agrupa por IP del proxy |
 | `DOCUMENTS_DIR` | Recomendado | `/var/data/documents` (Render) o `/data/documents` (Docker) |
 | `KALIFICARD_BOOTSTRAP_ADMIN_EMAIL` | Solo primer arranque | correo del SUPERADMIN inicial |
