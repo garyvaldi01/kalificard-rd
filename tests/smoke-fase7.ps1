@@ -36,7 +36,7 @@ try { Invoke-RestMethod "$base/api/expedientes" -Method Patch -ContentType 'appl
 $sessS = New-Object Microsoft.PowerShell.Commands.WebRequestSession
 Invoke-RestMethod "$base/api/auth/login" -Method Post -ContentType 'application/json' -WebSession $sessS -Body (J @{email='superadmin@kalificard.com'; password='super123'}) | Out-Null
 $listS = Invoke-RestMethod "$base/api/expedientes" -WebSession $sessS
-"SUPERADMIN_VE: $(($listS.expedientes | Where-Object { $_.code -eq $code }).Count) (esperado 1)"
+"SUPERADMIN_VE: $(@($listS.expedientes | Where-Object { $_.code -eq $code }).Count) (esperado 1)"
 $patched = Invoke-RestMethod "$base/api/expedientes" -Method Patch -ContentType 'application/json' -WebSession $sessS -Body (J @{code=$code; status='EN_REVISION'})
 "PATCH_SUPERADMIN_OK estado=$($patched.expediente.status) auditoria=$($patched.expediente.audit.Count)"
 
