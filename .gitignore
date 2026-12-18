@@ -7,5 +7,6 @@ out/
 .DS_Store
 coverage/
 private-documents/
+private-data/
 *.db
 *.sqlite

@@ -2,6 +2,14 @@
 
 Formato: cada entrada deja el handoff para la siguiente IA (qué se hizo, qué falta, qué riesgos).
 
+## 2026-12-18 (3) — Fase 7 núcleo: persistencia + auth en servidor (multiagente)
+
+- **Agentes en paralelo:** seguridad (`SEGURIDAD_REVIEW_FASE7.md`, hallazgos V-01…/R-01…R-08), banca (`BANCA_REINTENTO_2026-12-18.md`: **Cibao desbloqueado** — 90% tasación/40 años VERIFICADOS, registrado en `src/lib/banks.ts` + addendum en la matriz; Popular/Banreservas/Caribe siguen ND con evidencia de bloqueo), QA/legal (`QA_CHECKLIST_FASE7.md`, checklist ejecutable AUTH/SES/ISO/RBAC/CRUD/INF + Ley 172-13).
+- **Implementado:** DB servidor privada (`src/lib/server/db.ts`, solo desarrollo/MVP — PostgreSQL conserva la interfaz), auth scrypt + cookie httpOnly firmada (`src/lib/server/auth.ts`), autorización pura testeable (`authz.ts`), APIs `/api/auth/{login,logout,me}` y `/api/expedientes` (GET filtrado en servidor, POST con consentimiento obligatorio, PATCH con rol+org+Origin). Panel, wizard e informe conectados a la API (respaldo local solo si el servidor no responde).
+- **Correcciones desde la revisión de seguridad:** secreto HMAC ya no tiene fallback conocido (aleatorio persistido 0600 o `SESSION_SECRET`); código de expediente de 32→64 bits; el snapshot del cliente se ignora — el servidor recalcula (probado con DTI falso 999 → real 12.5); cookie `Secure` en producción.
+- **Verificación:** `npm test` **24/24** (16 motor + 8 auth) · typecheck · build · **smoke E2E en vivo** (`tests/smoke-fase7.ps1`): 401s, aislamiento (agente ve 0 de otra org, PATCH ajeno 403), comprador PATCH 403, superadmin OK con auditoría.
+- **Decisión ISO-09:** SUPERADMIN ve todo (diseño del prompt maestro); el aislamiento es entre organizaciones cliente. **Residual:** MFA, revocación de sesiones, rate-limit, cabeceras, PostgreSQL y bucket privado quedan como bloqueantes pre-producción en `SECURITY.md`.
+
 ## 2026-12-18 (2) — Concepto de referencia US adaptado a RD (Grove Home Lending)
 
 - Análisis en `CONCEPT_REFERENCE_ANALYSIS.md`: se adopta el **concepto** de embudo único (un CTA dominante, promesa cuantificada $0/~5 min, proceso en 4 pasos, resultados para el comprador, confianza humana, FAQ de objeciones, CTA final + disclosure) y se rechazan sus fallas (ambigüedad sobre consulta de crédito, secciones repetidas sin contenido, placeholders legales `[LENDER]`, modelo de originador de un solo lender).

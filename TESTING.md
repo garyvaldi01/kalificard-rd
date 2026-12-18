@@ -2,13 +2,20 @@
 
 ## Comando
 ```bash
-npm test           # Vitest — motor financiero y reglas (actual: 16 tests)
+npm test           # Vitest — motor financiero y reglas (actual: 24 tests en 2 suites)
 npm run typecheck  # tsc --noEmit
 npm run build      # build de producción Next.js
 ```
 No se declara una fase terminada sin tests verdes + build verde.
 
-## Cobertura actual (`tests/financial-engine.test.ts`, 16 tests)
+### Fase 7 — auth + autorización (`tests/auth.test.ts`, 8 tests) + humo E2E (`tests/smoke-fase7.ps1`)
+- scrypt: verifica correcta, rechaza incorrecta, hashes distintos por salt, hash no contiene la clave.
+- Sesión HMAC: round-trip válido; token manipulado/sin punto/vacío rechazados.
+- Aislamiento: agente no ve otra org; comprador solo su correo; SUPERADMIN todo; COMPRADOR no cambia estados.
+- **Humo en vivo ejecutado el 2026-12-18** (build de producción + `next start`): login malo 401 · crear expediente con snapshot falso (DTI 999) → servidor devuelve el real **12.5** · lista anónima 401 · agente org-demo ve **0** del expediente público · PATCH agente otra-org 403 · PATCH comprador 403 · PATCH superadmin OK con auditoría · informe por código OK. Ejecutar: `powershell -ExecutionPolicy Bypass -File tests\smoke-fase7.ps1` con el servidor en :3100 y `KALIFICARD_DB_PATH` a un temporal.
+- Checklist QA exhaustiva (AUTH/SES/ISO/RBAC/CRUD/INF/NEG): `QA_CHECKLIST_FASE7.md`. Pendiente de ejecutar el resto antes de producción es **bloqueante** (rate-limit, revocación, CSRF completo, cabeceras).
+
+## Cobertura (`tests/financial-engine.test.ts`, 16 tests)
 - **Cuota (amortización francesa):** caso dorado RD$1,000,000 al 10%/20 años ≈ 9,650.22; tasa 0% lineal; principal 0; rechazo de plazo 0 y negativos; inversa préstamo↔cuota.
 - **FX trazable:** convierte conservando traza (origen/destino/tasa/fuente/fecha); rechaza tasa 0 y fuente vacía (nada inventado). La tasa 60 de los tests es fixture ficticia.
 - **Perfiles ficticios:** dominicano empleado (DTI 12.5%, cuota de escenario), ingreso 0 → DTI `null` + “insufficient” (nunca 0% falso), sin consentimiento → advertencia de borrador, comprador de contado con reserva y costos configurables.

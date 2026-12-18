@@ -192,3 +192,15 @@
 8. **Alcance:** no se afirma que un dato **[ND]** no exista internamente en el banco; solo que **no está publicado en la fuente oficial accesible consultada el 2026-12-18**.
 
 *Fin de BANK_REQUIREMENTS_MATRIX.md — listo para pegar como sección «Bancos» de RESEARCH.md.*
+
+---
+
+## ADDENDUM 2026-12-18 (reintento multiagente — detalle en `BANCA_REINTENTO_2026-12-18.md`)
+
+**Asociación Cibao (ACAP) — DESBLOQUEADA por ruta oficial alterna.** `acap.com.do` redirige oficialmente a `cibao.com.do`; ficha leída el 2026-12-18 en https://www.cibao.com.do/banca-personal/prestamos/prestamos-hipotecarios/ (+ PDF «Fecha última actualización: 14/08/2026»; vigencia 14/09/2026):
+- % financiamiento: **hasta 90% del valor de tasación [VERIFICADA]** → registrado en `src/lib/banks.ts`.
+- Plazo: **hasta 40 años [VERIFICADA]** (mín. 12 meses).
+- Extranjero no residente y residentes en el extranjero: requisitos publicados (pasaporte/ID de origen, DGM/MIREX según caso; Income Tax/W-2 para residentes en el extranjero) [VERIFICADA texto].
+- Tasa nominal % numérica: **NO DISPONIBLE** (la ficha remite a tarifario de referencias); el «0,00%» de TAE impreso queda **PENDIENTE** y no se publica como tasa.
+
+**Popular, Banreservas y Banco Caribe — siguen NO DISPONIBLE** tras reintento por dominios alternos oficiales (Incapsula vacío en Popular; 403 en Banreservas/Caribe en home, robots, sitemap y rutas de producto). Sin cambios de fondo.

@@ -5,16 +5,21 @@
 - **Defensa por capas:** validación de entrada en cliente Y servidor; el número oficial lo recalcula el servidor (`/api/evaluate`); documentos solo en almacenamiento privado (`private-documents/`, gitignored), jamás en `public/`.
 - **Nunca:** credenciales reales en el repo (`.env.example` con placeholders), documentos en rutas públicas, "aprobación" bancaria sin fuente.
 
-## Implementado en el MVP
+## Implementado (MVP + Fase 7, verificado 2026-12-18)
 | Control | Estado |
 |---|---|
 | Subida: allowlist PDF/JPG/PNG por content-type, máx. 10 MB, nombre aleatorio, carpeta privada | ✅ `/api/documents` |
-| Recálculo autoritativo en servidor (el cliente no es la fuente del número) | ✅ `/api/evaluate` |
+| Recálculo autoritativo en servidor (el cliente no es la fuente del número) | ✅ `/api/evaluate` + snapshot recalculado en `POST /api/expedientes` (se ignora el del cliente) |
 | FX: tasa solo con fuente+fecha; sin traza no hay conversión | ✅ motor |
-| RBAC por rol + aislamiento por organización en panel | ✅ (MVP local; ver abajo) |
-| Auditoría de acciones (creación, cambio de estado) | ✅ registro por expediente |
+| Autenticación servidor: scrypt+salt, cookie httpOnly SameSite=Lax firmada HMAC, secreto aleatorio persistido (nunca fallback conocido), Secure en producción | ✅ `/api/auth/*` (MFA pendiente, no simulado) |
+| RBAC + aislamiento por organización APLICADO EN SERVIDOR (no en la UI) | ✅ `/api/expedientes` (tests + smoke: agente otra org = 403, comprador PATCH = 403) |
+| Persistencia servidor privada (`private-data/`, 0600, gitignored) con auditoría de creación/cambios | ✅ (migración a PostgreSQL pendiente, misma interfaz) |
+| Código de expediente con 64 bits de entropía (no enumerable) | ✅ |
+| Defensa CSRF por Origin en mutaciones + consentimiento obligatorio para crear expediente | ✅ |
 | Consentimientos granulares: tratamiento / compartir / buró | ✅ wizard paso 9 |
-| Secretos fuera del repo; `.gitignore` de `.env*` y documentos | ✅ |
+| Revisión adversarial multiagente de este incremento | ✅ `SEGURIDAD_REVIEW_FASE7.md` (R-01…R-08) y `QA_CHECKLIST_FASE7.md` |
+
+**Decisión registrada (resuelve ISO-09 de QA):** SUPERADMIN de plataforma ve todo — es el diseño del prompt maestro («SUPERADMIN: control total del sistema»). El aislamiento aplica entre organizaciones cliente.
 
 ## Pendiente antes de producción (Fase 7 — no lanzar sin esto)
 1. Autenticación real con MFA (sustituir cuentas de desarrollo `/panel`), sesiones opacas httpOnly, rotación de secretos.

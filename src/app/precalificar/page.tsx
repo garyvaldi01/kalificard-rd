@@ -123,14 +123,32 @@ export default function Precalificar() {
       const json = await res.json();
       if (res.ok) { snapshot = json.result; setServerResult(json); }
     } catch { /* se usa el cálculo local idéntico; el servidor es la fuente cuando responde */ }
+    // Persistencia AUTORITATIVA en servidor (Fase 7). Respaldo local solo si falla.
+    let finalCode = code;
+    try {
+      const res = await fetch('/api/expedientes', {
+        method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data, resultSnapshot: snapshot }),
+      });
+      const json = await res.json();
+      if (res.ok && json.expediente?.code) {
+        finalCode = json.expediente.code;
+        const local = json.expediente as Expediente;
+        saveExpedientes([local, ...loadExpedientes().filter(e => e.code !== local.code)]);
+        setExpCode(finalCode);
+        setStep(9);
+        return;
+      }
+    } catch { /* respaldo local abajo */ }
     const exp: Expediente = {
-      id: crypto.randomUUID(), code, orgId: 'kalificard-public', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+      id: crypto.randomUUID(), code: finalCode, orgId: 'kalificard-public', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
       status: 'COMPLETADO', data,
       resultSnapshot: snapshot,
-      audit: [{ at: new Date().toISOString(), actor: data.email || 'comprador', action: 'Expediente creado y evaluado (precalificación preliminar)' }],
+      audit: [{ at: new Date().toISOString(), actor: data.email || 'comprador', action: 'Expediente creado y evaluado (precalificación preliminar) — respaldo local, servidor no respondió' }],
     };
     saveExpedientes([exp, ...loadExpedientes()]);
-    setExpCode(code);
+    setExpCode(finalCode);
     setStep(9);
   }
 

@@ -11,8 +11,19 @@ function InformeInner() {
   const [exp, setExp] = useState<Expediente | null>(null);
 
   useEffect(() => {
-    const found = loadExpedientes().find(e => e.code === code) ?? null;
-    setExp(found);
+    (async () => {
+      // Fuente autoritativa: servidor (requiere sesión autorizada o el código exacto).
+      if (code) {
+        try {
+          const res = await fetch(`/api/expedientes?code=${encodeURIComponent(code)}`, { credentials: 'include' });
+          if (res.ok) {
+            const json = await res.json();
+            if (json.expediente) { setExp(json.expediente as Expediente); return; }
+          }
+        } catch { /* respaldo local */ }
+      }
+      setExp(loadExpedientes().find(e => e.code === code) ?? null);
+    })();
   }, [code]);
 
   if (!exp) {

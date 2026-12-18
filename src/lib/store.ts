@@ -1,62 +1,12 @@
 'use client';
 /**
- * Persistencia LOCAL del MVP (navegador). La Fase 5/7 lo sustituye por
- * PostgreSQL vía API (ver DATABASE_SCHEMA.md); la interfaz se mantiene.
- * Aislamiento por organización: cada expediente guarda su orgId y el panel
- * filtra por la organización del usuario autenticado.
+ * Copia LOCAL del navegador (respaldo del MVP). La fuente autoritativa es
+ * el SERVIDOR: /api/expedientes con sesión y aislamiento por organización.
+ * Tipos compartidos en ./types (sin dependencias cliente/servidor).
  */
+import type { Expediente, SessionUser } from './types';
 
-export type Role = 'SUPERADMIN' | 'ADMINISTRADOR' | 'AGENTE' | 'ANALISTA' | 'COMPRADOR';
-
-export interface SessionUser {
-  id: string;
-  name: string;
-  email: string;
-  role: Role;
-  orgId: string;
-  orgName: string;
-}
-
-export interface WizardData {
-  fullName: string;
-  email: string;
-  phone: string;
-  nationality: string;
-  residency: string;
-  country: string;
-  activity: string;
-  employer?: string;
-  seniorityMonths?: string;
-  grossMonthly: string;
-  netMonthly?: string;
-  additionalMonthly?: string;
-  incomeCurrency: string;
-  monthlyObligations: string;
-  capitalAvailable: string;
-  reserveToRetain?: string;
-  modality: 'cash' | 'financed' | 'undecided';
-  propertyPrice?: string;
-  downPayment?: string;
-  propertyType?: string;
-  propertyZone?: string;
-  annualRatePct?: string; // NO es tasa bancaria: escenario elegido por el usuario
-  termYears?: string;
-  consentData: boolean;
-  consentCredit: boolean;
-  documents: { code: string; label: string; fileName?: string; status: 'pendiente' | 'cargado' | 'en-revision' }[];
-}
-
-export interface Expediente {
-  id: string;
-  code: string;
-  orgId: string;
-  createdAt: string;
-  updatedAt: string;
-  status: 'BORRADOR' | 'EN_REVISION' | 'COMPLETADO';
-  data: WizardData;
-  resultSnapshot: unknown;
-  audit: { at: string; actor: string; action: string }[];
-}
+export type { Role, SessionUser, WizardData, Expediente, ExpedienteStatus, AuditEntry } from './types';
 
 const KEY_EXP = 'kalificard_expedientes_v1';
 const KEY_SESSION = 'kalificard_session_v1';

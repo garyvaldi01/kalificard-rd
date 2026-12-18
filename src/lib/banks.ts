@@ -36,10 +36,16 @@ export const BANKS: BankRuleSet[] = [
     sourceUrl: 'https://do.scotiabank.com/banca-personal/prestamos/prestamos-hipotecarios.html',
     sourceStatus: 'VERIFICADA',
   },
-  { bankId: 'acap', bankName: 'Asociación Cibao', maxFinancingPct: null, sourceUrl: null, sourceStatus: 'NO DISPONIBLE' },
+  {
+    bankId: 'acap', bankName: 'Asociación Cibao',
+    maxFinancingPct: 90,
+    sourceUrl: 'https://www.cibao.com.do/banca-personal/prestamos/prestamos-hipotecarios/',
+    sourceStatus: 'VERIFICADA',
+  },
 ];
 
 export const BANK_NOTES: Record<string, string> = {
+  acap: 'Publicado: hasta 90% del valor de tasación, plazos hasta 40 años. Tasa nominal % no publicada en la ficha (remite a tarifario): no se muestra ninguna.',
   apap: 'Publicado: hasta 90% y plazo hasta 40 años. Tasa desde 12.50% nominal (vigencia marcada PENDIENTE por inconsistencia interna del tarifario).',
   bhd: 'Publicado: 80% hasta RD$15MM; 70% sobre RD$15MM; ≤50% en zonas turísticas desarrolladas. Extranjero: fiador solidario o RNC/DGII según producto. Diáspora USA/PR: Income Tax + crédito internacional. USD solo a quien genera divisas.',
   banesco: 'Publicado: 90% para dominicanos (incl. residentes US/España/Canadá) y 65% en US$ para extranjeros residentes en esos países. Si eres extranjero, aplica el 65%, no el 90%.',
